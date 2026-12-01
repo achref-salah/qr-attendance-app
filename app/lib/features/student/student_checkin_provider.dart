@@ -40,3 +40,11 @@ StreamProvider.family<PresenceModel?, String>((ref, sessionId) {
       .watch(studentCheckInRepositoryProvider)
       .watchMySessionPresence(sessionId: sessionId, studentUid: uid);
 });
+
+final studentGroupSessionsProvider = StreamProvider<List<SessionModel>>((ref) {
+  final groupId = ref.watch(currentUserProfileProvider).value?.groupId;
+  if (groupId == null || groupId.isEmpty) return Stream.value(const []);
+  return ref
+      .watch(studentCheckInRepositoryProvider)
+      .watchGroupSessions(groupId);
+});

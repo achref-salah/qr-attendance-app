@@ -2,10 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../models/app_user.dart';
+import '../../models/group_model.dart';
 import '../../models/session_model.dart';
 import '../../models/subject_model.dart';
 import '../auth/auth_provider.dart';
 import 'student_checkin_provider.dart';
+import 'student_history_tab.dart';
 
 class StudentShellScreen extends ConsumerStatefulWidget {
   const StudentShellScreen({super.key});
@@ -27,7 +29,9 @@ class _StudentShellScreenState extends ConsumerState<StudentShellScreen> {
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProfileProvider).value;
     final group = ref.watch(studentGroupProvider).value;
-    final groupLabel = group?.name ?? user?.groupId ?? '-';
+    final groupLabel = group == null
+        ? (user?.groupId ?? '-')
+        : (group.isArchived ? '${group.name} (Archived)' : group.name);
 
     return Scaffold(
       appBar: AppBar(
@@ -40,13 +44,16 @@ class _StudentShellScreenState extends ConsumerState<StudentShellScreen> {
           ),
         ],
       ),
-      body: _selectedIndex == 0
-          ? _StudentCheckInTab(user: user, groupLabel: groupLabel)
-          : _PlaceholderTab(
-        user: user,
-        groupLabel: groupLabel,
-        title: _titles[_selectedIndex],
-      ),
+      body: switch (_selectedIndex) {
+        0 => _StudentCheckInTab(user: user, groupLabel: groupLabel),
+        1 => const StudentHistoryTab(),
+        _ => _StudentProfileTab(
+          user: user,
+          group: group,
+          groupLabel: groupLabel,
+          onSignOut: () => ref.read(authRepositoryProvider).signOut(),
+        ),
+      },
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: (index) => setState(() => _selectedIndex = index),
@@ -86,7 +93,8 @@ class _StudentCheckInTab extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final openSessionsAsync = ref.watch(studentOpenSessionsProvider);
-    final subjects = ref.watch(allSubjectsProvider).value ?? const <SubjectModel>[];
+    final subjects =
+        ref.watch(allSubjectsProvider).value ?? const <SubjectModel>[];
     final subjectMap = {for (final s in subjects) s.id: s};
 
     return ListView(
@@ -312,62 +320,135 @@ class _OpenSessionBannerCard extends ConsumerWidget {
   }
 }
 
-class _PlaceholderTab extends StatelessWidget {
+class _StudentProfileTab extends StatelessWidget {
   final AppUser? user;
+  final GroupModel? group;
   final String groupLabel;
-  final String title;
+  final VoidCallback onSignOut;
 
-  const _PlaceholderTab({
+  const _StudentProfileTab({
     required this.user,
+    required this.group,
     required this.groupLabel,
-    required this.title,
+    required this.onSignOut,
   });
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return Padding(
+    final textTheme = Theme.of(context).textTheme;
+
+    return ListView(
       padding: const EdgeInsets.all(20),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    backgroundColor: colorScheme.primaryContainer,
-                    foregroundColor: colorScheme.onPrimaryContainer,
-                    child: const Icon(Icons.person),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          user?.name ?? 'Student',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        Text(
-                          'Reg. No: ${user?.registrationNumber ?? '-'}  |  $groupLabel',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 26,
+                      backgroundColor: colorScheme.primaryContainer,
+                      foregroundColor: colorScheme.onPrimaryContainer,
+                      child: const Icon(Icons.school_outlined, size: 28),
                     ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            user?.name ?? 'Student',
+                            style: textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Student Account',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const Divider(height: 28),
+                _ProfileInfoRow(
+                  icon: Icons.badge_outlined,
+                  label: 'Registration Number',
+                  value: user?.registrationNumber ?? '-',
+                ),
+                const SizedBox(height: 12),
+                _ProfileInfoRow(
+                  icon: Icons.groups_outlined,
+                  label: 'Group',
+                  value: groupLabel,
+                ),
+                if (group != null) ...[
+                  const SizedBox(height: 12),
+                  _ProfileInfoRow(
+                    icon: Icons.menu_book_outlined,
+                    label: 'Linked Subjects',
+                    value: '${group!.subjectIds.length}',
                   ),
                 ],
-              ),
-              const SizedBox(height: 16),
-              Text('$title view will be built in upcoming steps.'),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
+        const SizedBox(height: 20),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(48),
+            foregroundColor: colorScheme.error,
+          ),
+          onPressed: onSignOut,
+          icon: const Icon(Icons.logout),
+          label: const Text('Log Out'),
+        ),
+      ],
+    );
+  }
+}
+
+class _ProfileInfoRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _ProfileInfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        Icon(icon, size: 20, color: colorScheme.onSurfaceVariant),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            label,
+            style: textTheme.bodyMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Text(
+          value,
+          style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+        ),
+      ],
     );
   }
 }

@@ -4,6 +4,7 @@ import '../academics/academics_provider.dart';
 import '../auth/auth_provider.dart';
 import 'groups_tab.dart';
 import 'sessions_tab.dart';
+import 'stats_tab.dart';
 
 class TeacherShellScreen extends ConsumerStatefulWidget {
   const TeacherShellScreen({super.key});
@@ -33,6 +34,8 @@ class _TeacherShellScreenState extends ConsumerState<TeacherShellScreen> {
       body = const SessionsTab();
     } else if (_selectedIndex == 1) {
       body = const GroupsTab();
+    } else if (_selectedIndex == 2) {
+      body = const StatsTab();
     } else {
       body = Padding(
         padding: const EdgeInsets.all(20),
