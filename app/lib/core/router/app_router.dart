@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../features/auth/auth_provider.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
+import '../../features/student/scan_qr_screen.dart';
 import '../../features/student/student_shell_screen.dart';
 import '../../features/teacher/live_session_screen.dart';
 import '../../features/teacher/teacher_shell_screen.dart';
@@ -83,6 +84,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/student',
         builder: (_, _) => const StudentShellScreen(),
+      ),
+      GoRoute(
+        path: '/student/scan',
+        builder: (_, _) => const ScanQrScreen(),
       ),
     ],
   );
