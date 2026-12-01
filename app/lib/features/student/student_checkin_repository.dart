@@ -96,6 +96,23 @@ class StudentCheckInRepository {
     });
   }
 
+  Stream<List<SessionModel>> watchGroupSessions(String groupId) {
+    return _firestore
+        .collection(AppConstants.sessionsCollection)
+        .where('groupId', isEqualTo: groupId)
+        .snapshots()
+        .map((snap) {
+      final list = snap.docs.map(SessionModel.fromFirestore).toList();
+      list.sort((a, b) {
+        final aTime = a.openedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final bTime = b.openedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return bTime.compareTo(aTime);
+      });
+      return list;
+    });
+  }
+
+
   Stream<PresenceModel?> watchMySessionPresence({
     required String sessionId,
     required String studentUid,

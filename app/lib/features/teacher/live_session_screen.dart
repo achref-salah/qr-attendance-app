@@ -12,6 +12,7 @@ import '../academics/academics_provider.dart';
 import '../auth/auth_provider.dart';
 import '../sessions/session_provider.dart';
 import '../sessions/session_repository.dart';
+import 'csv_export_service.dart';
 
 class LiveSessionScreen extends ConsumerStatefulWidget {
   final String sessionId;
@@ -265,6 +266,33 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
           appBar: AppBar(
             title: Text(groupName),
             actions: [
+              Builder(
+                builder: (btnCtx) => IconButton(
+                  tooltip: 'Export Session CSV',
+                  onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    final box = btnCtx.findRenderObject() as RenderBox?;
+                    final origin = box != null
+                        ? box.localToGlobal(Offset.zero) & box.size
+                        : null;
+                    try {
+                      await CsvExportService.exportSessionCsv(
+                        shareOrigin: origin,
+                        session: session,
+                        group: group,
+                        subject: subject,
+                        students: students,
+                        presences: presences,
+                      );
+                    } catch (e) {
+                      messenger.showSnackBar(
+                        SnackBar(content: Text('CSV export failed: $e')),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.download_outlined),
+                ),
+              ),
               if (session.isOpen)
                 TextButton.icon(
                   onPressed:
