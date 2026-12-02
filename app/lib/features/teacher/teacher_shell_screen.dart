@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../academics/academics_provider.dart';
 import '../auth/auth_provider.dart';
+import 'ai_summary_tab.dart';
 import 'groups_tab.dart';
 import 'sessions_tab.dart';
 import 'stats_tab.dart';
@@ -25,67 +26,14 @@ class _TeacherShellScreenState extends ConsumerState<TeacherShellScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = ref.watch(currentUserProfileProvider).value;
-    final colorScheme = Theme.of(context).colorScheme;
     final segment = ref.watch(academicsSegmentProvider);
 
-    Widget body;
-    if (_selectedIndex == 0) {
-      body = const SessionsTab();
-    } else if (_selectedIndex == 1) {
-      body = const GroupsTab();
-    } else if (_selectedIndex == 2) {
-      body = const StatsTab();
-    } else {
-      body = Padding(
-        padding: const EdgeInsets.all(20),
-        child: Card(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      backgroundColor: colorScheme.primaryContainer,
-                      foregroundColor: colorScheme.onPrimaryContainer,
-                      child: const Icon(Icons.school),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            user?.name ?? 'Teacher',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          Text(
-                            'Teacher Account',
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  '${_titles[_selectedIndex]} view will be built in upcoming steps.',
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
+    final Widget body = switch (_selectedIndex) {
+      0 => const SessionsTab(),
+      1 => const GroupsTab(),
+      2 => const StatsTab(),
+      _ => const AiSummaryTab(),
+    };
 
     FloatingActionButton? fab;
     if (_selectedIndex == 0) {
